@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-theme-pref="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Wordwell — endless wordle</title>
+  <meta name="description" content="Wordwell is an endless word game for 3, 4 and 5 letter words. Every guess is saved to a JSON file in your GitHub repository.">
+  <meta name="theme-color" content="#090b0e">
+  <meta name="color-scheme" content="dark light">
+  <script>
+    /* Resolve the saved theme before first paint so there is no flash. */
+    (function () {
+      try {
+        var pref = localStorage.getItem("wordwell.theme.v1") || "auto";
+        if (pref !== "light" && pref !== "dark") pref = "auto";
+        var resolved = pref === "auto"
+          ? (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
+          : pref;
+        document.documentElement.dataset.theme = resolved;
+        document.documentElement.dataset.themePref = pref;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", resolved === "light" ? "#f4f5f1" : "#090b0e");
+      } catch (e) { /* defaults in markup */ }
+    })();
+  </script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <span class="glow"></span>
+    <span class="blob blob-a"></span>
+    <span class="blob blob-b"></span>
+  </div>
+
+  <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+
+  <div class="app" id="app">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Wordwell home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect class="brand-box" x="1" y="1" width="30" height="30" rx="9.5" fill="currentColor"/>
+          <path class="brand-w" d="M8.2 11.2 12 21.2 16 14.2 20 21.2 23.8 11.2" fill="none" stroke="var(--mark-ink)" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand-text">wordwell</span>
+      </a>
+
+      <nav class="topbar-actions" aria-label="App">
+        <button class="sync-chip" id="syncChip" type="button" data-state="off" title="Sync status" aria-label="Sync status">
+          <span class="sync-indicator" aria-hidden="true"><span class="sync-dot"></span></span>
+          <span class="sync-label" id="syncLabel">Local</span>
+        </button>
+        <button class="icon-btn" id="btnStats" type="button" aria-label="Statistics" title="Statistics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 19v-7M12 19V5M19 19v-4"/></svg>
+        </button>
+        <button class="icon-btn" id="btnHistory" type="button" aria-label="History" title="History">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.8"/></svg>
+        </button>
+        <button class="icon-btn" id="btnSettings" type="button" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h3M11 12h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><circle cx="9" cy="12" r="2"/></svg>
+        </button>
+      </nav>
+    </header>
+
+    <main class="stage" id="stage">
+      <div class="mode-row">
+        <div class="seg seg-mode" id="modeSeg" role="tablist" aria-label="Game mode">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button class="seg-btn" type="button" role="tab" data-mode="solo" aria-selected="true">Solo</button>
+          <button class="seg-btn" type="button" role="tab" data-mode="duel" aria-selected="false" title="Two-player duel">Duel<span class="mode-dot" id="duelDot" hidden></span></button>
+          <button class="seg-btn" type="button" role="tab" data-mode="battle" aria-selected="false" title="Online battle for up to 10 players">Battle</button>
+        </div>
+        <div class="seg" id="lengthSeg" role="tablist" aria-label="Word length">
+          <span class="seg-thumb" id="lengthThumb" aria-hidden="true"></span>
+          <button class="seg-btn" type="button" role="tab" data-len="3" aria-selected="false">3</button>
+          <button class="seg-btn" type="button" role="tab" data-len="4" aria-selected="false">4</button>
+          <button class="seg-btn" type="button" role="tab" data-len="5" aria-selected="false">5</button>
+        </div>
+        <span class="mode-label">letter words</span>
+      </div>
+
+      <div class="duel-bar" id="duelBar" hidden>
+        <div class="duel-players">
+          <div class="duel-player" id="duelP1" data-seat="p1">
+            <span class="duel-avatar" aria-hidden="true"></span>
+            <span class="duel-name"></span>
+            <span class="duel-score" title="Rounds won">0</span>
+          </div>
+          <span class="duel-vs" aria-hidden="true">vs</span>
+          <div class="duel-player" id="duelP2" data-seat="p2">
+            <span class="duel-avatar" aria-hidden="true"></span>
+            <span class="duel-name"></span>
+            <span class="duel-score" title="Rounds won">0</span>
+          </div>
+        </div>
+        <div class="duel-status">
+          <span class="duel-status-text" id="duelStatusText"></span>
+          <span class="duel-meta">
+            <span class="duel-round" id="duelRound"></span>
+            <button class="duel-end" id="btnDuelEnd" type="button" aria-label="End duel">End duel</button>
+          </span>
+        </div>
+      </div>
+
+      <div class="battle-bar" id="battleBar" hidden>
+        <div class="battle-bar-main">
+          <button class="battle-code-mini" id="battleCodeBtn" type="button" title="Copy room code" aria-label="Copy room code">
+            <span class="bc-label">Room</span>
+            <span class="bc-code" id="battleBarCode"></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>
+          </button>
+          <span class="battle-bar-round" id="battleBarRound"></span>
+          <span class="battle-bar-status" id="battleBarStatus" role="status" aria-live="polite"></span>
+          <button class="battle-bar-action" id="btnBattleBarAction" type="button">Leave</button>
+        </div>
+        <div class="battle-chips" id="battleChips" aria-label="Players in this battle"></div>
+      </div>
+
+      <div class="board-area" id="boardArea">
+        <div class="board" id="board" data-len="4" role="img" aria-label="Word board"></div>
+      </div>
+
+      <section class="duel-lobby" id="duelLobby" aria-label="Start a duel" hidden>
+        <header class="lobby-head">
+          <p class="eyebrow">Two players, one word</p>
+          <h2 class="lobby-title">Duel</h2>
+          <p class="lobby-sub">Take turns on the same board. First to crack the word takes the round.</p>
+        </header>
+
+        <div class="lobby-card lobby-join" id="duelJoinCard" hidden>
+          <div class="lobby-card-head">
+            <span class="lobby-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z"/></svg></span>
+            <div>
+              <h3 id="duelJoinTitle">Join an online duel</h3>
+              <p class="lobby-meta" id="duelJoinMeta"></p>
+            </div>
+          </div>
+          <div class="lobby-row">
+            <input class="lobby-input" id="joinNameInput" type="text" maxlength="18" placeholder="Your name" autocomplete="off" spellcheck="false" aria-label="Your name">
+            <button class="btn btn-primary" id="btnJoinOnline" type="button">Join duel</button>
+          </div>
+          <button class="link-inline" id="btnNewOnlineInstead" type="button">Start a new duel instead</button>
+        </div>
+
+        <div class="lobby-card">
+          <div class="lobby-card-head">
+            <span class="lobby-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 19.2c.5-3 2.9-4.7 6.2-4.7s5.7 1.7 6.2 4.7"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.7M17.6 14.8c2.1.4 3.4 1.8 3.8 4"/></svg></span>
+            <div>
+              <h3>Pass &amp; play</h3>
+              <p class="lobby-meta">Two players, this device. Enter names and take turns guessing the same word.</p>
+            </div>
+          </div>
+          <div class="lobby-row lobby-row-2">
+            <input class="lobby-input" id="localName1" type="text" maxlength="18" placeholder="Player 1" autocomplete="off" spellcheck="false" aria-label="Player 1 name">
+            <input class="lobby-input" id="localName2" type="text" maxlength="18" placeholder="Player 2" autocomplete="off" spellcheck="false" aria-label="Player 2 name">
+          </div>
+          <button class="btn btn-primary btn-block" id="btnStartLocal" type="button">Start pass &amp; play</button>
+        </div>
+
+        <div class="lobby-card" id="onlineCard">
+          <div class="lobby-card-head">
+            <span class="lobby-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5Z"/></svg></span>
+            <div>
+              <h3>Play online</h3>
+              <p class="lobby-meta" id="onlineMeta">Two devices connected to the same GitHub repo. Each player guesses on their own device and sync keeps the turns in step.</p>
+            </div>
+          </div>
+          <div class="lobby-row" id="onlineForm">
+            <input class="lobby-input" id="onlineNameInput" type="text" maxlength="18" placeholder="Your name" autocomplete="off" spellcheck="false" aria-label="Your name">
+            <button class="btn btn-primary" id="btnStartOnline" type="button">Start online duel</button>
+          </div>
+          <div id="onlineConnectWrap" hidden>
+            <button class="btn btn-ghost btn-block" id="btnOnlineSettings" type="button">Connect GitHub sync to play online</button>
+          </div>
+        </div>
+
+        <p class="lobby-last" id="duelLast" hidden></p>
+      </section>
+
+      <section class="battle-screen" id="battleScreen" aria-label="Online battle" hidden>
+        <!-- Entry: host or join -->
+        <div class="battle-view battle-entry" id="battleEntry">
+          <header class="battle-head">
+            <p class="eyebrow">Up to 10 players · one word</p>
+            <h2 class="lobby-title">Online Battle</h2>
+            <p class="lobby-sub">Host a room and share the code, or join with a code. Everyone races the same word at once — fastest solvers score the most points.</p>
+          </header>
+
+          <div class="battle-entry-grid">
+            <div class="lobby-card battle-card">
+              <div class="lobby-card-head">
+                <span class="lobby-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 0 1 16 0"/><path d="M4 11v3.5M20 11v3.5"/><rect x="2.6" y="11" width="3.6" height="6" rx="1.6"/><rect x="17.8" y="11" width="3.6" height="6" rx="1.6"/><path d="M19 17v1.2a2.8 2.8 0 0 1-2.8 2.8H13"/></svg></span>
+                <div>
+                  <h3>Host a room</h3>
+                  <p class="lobby-meta">Get a 5-character room code and share it with up to 9 friends. You pick the word length and start each round.</p>
+                </div>
+              </div>
+              <div class="lobby-row">
+                <input class="lobby-input" id="battleHostName" type="text" maxlength="18" placeholder="Your name" autocomplete="off" spellcheck="false" aria-label="Your name">
+                <button class="btn btn-primary" id="btnBattleHost" type="button">Create room</button>
+              </div>
+            </div>
+
+            <div class="lobby-card battle-card">
+              <div class="lobby-card-head">
+                <span class="lobby-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.8 19.2c.5-3 2.9-4.7 6.2-4.7s5.7 1.7 6.2 4.7"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.7M17.6 14.8c2.1.4 3.4 1.8 3.8 4"/></svg></span>
+                <div>
+                  <h3>Join with a code</h3>
+                  <p class="lobby-meta">Enter the code from the host, pick a name and you'll land straight in their lobby.</p>
+                </div>
+              </div>
+              <div class="lobby-row battle-join-row">
+                <input class="lobby-input" id="battleJoinName" type="text" maxlength="18" placeholder="Your name" autocomplete="off" spellcheck="false" aria-label="Your name">
+                <input class="lobby-input battle-code-input" id="battleJoinCode" type="text" maxlength="5" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code">
+              </div>
+              <button class="btn btn-primary btn-block" id="btnBattleJoin" type="button">Join room</button>
+            </div>
+          </div>
+
+          <p class="battle-note" id="battleEntryNote" role="status" aria-live="polite">Battles run over a public relay — no account or GitHub token needed. Just share the room code.</p>
+        </div>
+
+        <!-- Lobby -->
+        <div class="battle-view battle-lobby" id="battleLobbyView" hidden>
+          <header class="lobby-head">
+            <p class="eyebrow" id="battleLobbyEyebrow">Your room</p>
+            <h2 class="lobby-title">Battle lobby</h2>
+            <p class="lobby-sub" id="battleLobbySub"></p>
+          </header>
+
+          <div class="battle-lobby-grid">
+            <div class="lobby-card battle-code-card">
+              <div class="battle-code-head">
+                <span class="battle-code-label">Room code</span>
+                <span class="battle-count" id="battleCount"></span>
+              </div>
+              <button class="battle-code-big" id="battleCodeBig" type="button" title="Copy room code" aria-label="Copy room code">
+                <span class="battle-code-text" id="battleCodeText"></span>
+                <span class="battle-code-copy">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>
+                  Copy
+                </span>
+              </button>
+              <p class="battle-len-note" id="battleLenNote"></p>
+            </div>
+
+            <div class="lobby-card battle-players-card">
+              <div class="battle-list-head">
+                <h3>Players</h3>
+              </div>
+              <ul class="battle-list" id="battleList" aria-live="polite"></ul>
+            </div>
+          </div>
+
+          <div class="battle-actions">
+            <button class="btn btn-primary" id="btnBattleStart" type="button">Start battle</button>
+            <button class="btn btn-ghost" id="btnBattleLeaveLobby" type="button">Leave room</button>
+          </div>
+          <p class="battle-hint" id="battleLobbyHint"></p>
+        </div>
+
+        <!-- Round result -->
+        <div class="battle-view battle-round" id="battleRoundView" hidden>
+          <header class="battle-head battle-round-head">
+            <p class="eyebrow" id="battleRoundEyebrow">Round 1 complete</p>
+            <div class="battle-answer" id="battleAnswer"></div>
+            <p class="battle-meaning" id="battleMeaning" hidden></p>
+          </header>
+
+          <div class="lobby-card battle-round-card">
+            <ol class="battle-results" id="battleResults"></ol>
+          </div>
+
+          <div class="battle-actions">
+            <button class="btn btn-primary" id="btnBattleNext" type="button">Next round</button>
+            <button class="btn btn-ghost" id="btnBattleEnd" type="button">End battle</button>
+            <button class="btn btn-ghost" id="btnBattleRoundLeave" type="button" hidden>Leave battle</button>
+          </div>
+          <p class="battle-hint" id="battleRoundHint"></p>
+        </div>
+
+        <!-- Final standings -->
+        <div class="battle-view battle-final" id="battleFinalView" hidden>
+          <header class="battle-head">
+            <p class="eyebrow" id="battleFinalEyebrow">Battle complete</p>
+            <h2 class="lobby-title battle-final-title" id="battleFinalTitle"></h2>
+            <p class="lobby-sub" id="battleFinalSub"></p>
+          </header>
+
+          <div class="lobby-card battle-standings-card">
+            <ol class="battle-standings" id="battleStandings"></ol>
+          </div>
+
+          <div class="battle-actions">
+            <button class="btn btn-primary" id="btnBattleAgain" type="button">Play again</button>
+            <button class="btn btn-ghost" id="btnBattleClose" type="button">Close room</button>
+          </div>
+          <p class="battle-hint" id="battleFinalHint"></p>
+        </div>
+      </section>
+
+      <div class="tray" id="tray">
+        <div class="keyboard" id="keyboard" aria-label="On-screen keyboard"></div>
+
+        <div class="result" id="result" hidden>
+          <div class="result-info">
+            <span class="result-kicker" id="resultKicker">Solved</span>
+            <div class="result-word" id="resultWord">CRANE</div>
+            <div class="result-meta" id="resultMeta"></div>
+            <p class="result-meaning" id="resultMeaning" hidden></p>
+          </div>
+          <div class="result-actions">
+            <button class="btn btn-ghost" id="btnShare" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>
+              <span>Share</span>
+            </button>
+            <button class="btn btn-primary" id="btnNext" type="button">
+              <span id="btnNextLabel">Next word</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="foot">Created by <strong>Aaradhya</strong></footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="modal-layer" id="modalLayer" hidden>
+    <div class="scrim" id="scrim"></div>
+
+    <!-- Statistics -->
+    <section class="sheet" id="sheetStats" role="dialog" aria-modal="true" aria-labelledby="statsTitle" hidden>
+      <header class="sheet-head">
+        <div>
+          <p class="eyebrow">Your numbers</p>
+          <h2 class="sheet-title" id="statsTitle">Statistics</h2>
+        </div>
+        <button class="icon-btn sheet-close" type="button" data-close aria-label="Close statistics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="seg seg-full seg-sm" id="statsSeg" role="tablist" aria-label="Word length">
+        <span class="seg-thumb" id="statsThumb" aria-hidden="true"></span>
+        <button class="seg-btn" type="button" role="tab" data-len="3" aria-selected="false">3 letters</button>
+        <button class="seg-btn" type="button" role="tab" data-len="4" aria-selected="false">4 letters</button>
+        <button class="seg-btn" type="button" role="tab" data-len="5" aria-selected="false">5 letters</button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-num" id="statPlayed">0</div><div class="stat-label">Played</div></div>
+        <div class="stat"><div class="stat-num" id="statWin">0%</div><div class="stat-label">Win rate</div></div>
+        <div class="stat"><div class="stat-num" id="statStreak">0</div><div class="stat-label">Streak</div></div>
+        <div class="stat"><div class="stat-num" id="statMax">0</div><div class="stat-label">Best</div></div>
+      </div>
+
+      <div class="dist-head">
+        <span>Guess distribution</span>
+        <span class="dist-head-note" id="statAvg">avg —</span>
+      </div>
+      <div class="dist" id="statDist"></div>
+      <p class="sheet-note" id="statNote"></p>
+    </section>
+
+    <!-- History -->
+    <section class="sheet" id="sheetHistory" role="dialog" aria-modal="true" aria-labelledby="historyTitle" hidden>
+      <header class="sheet-head">
+        <div>
+          <p class="eyebrow">Every finished word</p>
+          <h2 class="sheet-title" id="historyTitle">History</h2>
+        </div>
+        <button class="icon-btn sheet-close" type="button" data-close aria-label="Close history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <div class="history-summary" id="historySummary"></div>
+      <div class="history-list" id="historyList"></div>
+    </section>
+
+    <!-- Settings -->
+    <section class="sheet" id="sheetSettings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+      <header class="sheet-head">
+        <div>
+          <p class="eyebrow">Make it yours</p>
+          <h2 class="sheet-title" id="settingsTitle">Settings</h2>
+        </div>
+        <button class="icon-btn sheet-close" type="button" data-close aria-label="Close settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <section class="field-group" id="syncGroup">
+        <div class="group-head">
+          <h3>GitHub sync</h3>
+          <span class="status-pill" id="settingsSyncPill" data-state="off"><i></i><span id="settingsSyncText">Local only</span></span>
+        </div>
+        <p class="hint">Every guess is merged into <code>data.json</code> in your repository and pushed. Opening the app pulls first, so every device stays in step.</p>
+
+        <div class="sync-connected" id="syncConnected" hidden>
+          <div class="connected-card">
+            <span class="connected-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.8c.85 0 1.71.11 2.51.34 1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.35 4.7-4.58 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+            </span>
+            <div class="connected-copy">
+              <strong id="connectedRepo">Aarson13/wordwell</strong>
+              <span id="connectedMeta">Synced</span>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="btnSyncNow" type="button">Sync now</button>
+          </div>
+          <p class="field-error" id="connectedError" role="alert" hidden></p>
+          <button class="link-btn" id="btnDisconnect" type="button">Disconnect this device</button>
+        </div>
+
+        <form class="sync-form" id="syncForm" autocomplete="off" novalidate>
+          <label class="field">
+            <span>Repository</span>
+            <input id="repoInput" name="repo" type="text" inputmode="url" spellcheck="false" autocapitalize="off" placeholder="owner/repo" value="Aarson13/wordwell">
+          </label>
+          <label class="field">
+            <span>Access token</span>
+            <input id="tokenInput" name="token" class="mono" type="password" spellcheck="false" autocomplete="off" placeholder="github_pat_… or ghp_…">
+          </label>
+          <p class="field-error" id="syncError" role="alert" hidden></p>
+          <button class="btn btn-primary btn-block" id="btnConnect" type="submit">Connect &amp; sync</button>
+          <p class="hint">Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> limited to this repository with <strong>Contents: Read and write</strong>. It is kept only in this browser and is never committed.</p>
+        </form>
+      </section>
+
+      <section class="field-group">
+        <div class="group-head"><h3>Appearance</h3></div>
+        <div class="seg seg-full seg-sm" id="themeSeg" role="tablist" aria-label="Theme">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button class="seg-btn" type="button" role="tab" data-theme="auto" aria-selected="false">Auto</button>
+          <button class="seg-btn" type="button" role="tab" data-theme="dark" aria-selected="false">Dark</button>
+          <button class="seg-btn" type="button" role="tab" data-theme="light" aria-selected="false">Light</button>
+        </div>
+      </section>
+
+      <section class="field-group">
+        <div class="group-head"><h3>Backup</h3></div>
+        <div class="row-actions">
+          <button class="btn btn-ghost" id="btnExport" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>
+            <span>Download JSON</span>
+          </button>
+        </div>
+        <p class="hint">A full copy of your local data as one JSON file.</p>
+      </section>
+
+      <p class="about">Wordwell <span id="aboutVersion">v1.2.0</span> · Created by Aaradhya · endless wordle for 3, 4 and 5 letter words.</p>
+    </section>
+
+    <!-- Confirm -->
+    <section class="sheet sheet-sm" id="sheetConfirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText" hidden>
+      <h2 class="sheet-title" id="confirmTitle">Start a new game?</h2>
+      <p class="confirm-text" id="confirmText"></p>
+      <div class="confirm-actions">
+        <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+        <button class="btn btn-primary" id="confirmOk" type="button">New game</button>
+      </div>
+    </section>
+  </div>
+
+  <script defer src="js/config.js"></script>
+  <script defer src="js/words.js"></script>
+  <script defer src="js/defs.js"></script>
+  <script defer src="js/duel.js"></script>
+  <script defer src="js/store.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/sync.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/battle.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

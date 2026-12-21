@@ -1,0 +1,18 @@
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Local tooling
+node_modules/
+__pycache__/
+*.pyc
+
+# Never commit credentials or local secrets
+.env
+.env.*
+*.pem
