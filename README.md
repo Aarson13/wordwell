@@ -2,9 +2,9 @@
 
 **Endless Wordle for 3, 4 and 5 letter words — solo, duel or online battle.**
 
-Wordwell is a small browser word game with no build step and no dependencies. Guess as many words as you like — there is no daily limit — and keep every game, streak and guess in one tiny JSON file inside this repository. Play alone, pass the device to a friend for a duel, or start an online battle for up to 10 players with a 5-character room code.
+Wordwell is a small browser word game with no build step and no dependencies. Guess as many words as you like — there is no daily limit — and keep every game, streak and guess in one tiny JSON file inside a private repository of your own. Play alone, pass the device to a friend for a duel, or start an online battle for up to 10 players with a 5-character room code.
 
-Live app: **https://wordwell-t5o817-preview.freebuff.site/**
+Live app: **https://aarson13.github.io/wordwell/**
 
 ## What it does
 
@@ -20,7 +20,7 @@ Live app: **https://wordwell-t5o817-preview.freebuff.site/**
 
 ## How sync works
 
-All synced data lives in [`data.json`](./data.json) at the root of this repository:
+All synced data lives in `data.json` at the root of a **private** GitHub repository. The default is `Aarson13/wordwell-data`, which is separate from this public code repository. Sync refuses a public repository, so other people cannot read your games. The file looks like this:
 
 ```json
 {
@@ -44,17 +44,18 @@ All synced data lives in [`data.json`](./data.json) at the root of this reposito
 
 ## Connect GitHub sync
 
-Wordwell ships configured for `Aarson13/wordwell`, but you can point it at any repository you own.
+Wordwell ships configured for the private data repository `Aarson13/wordwell-data`. You can point it at any private repository you own.
 
-1. Open the app and click the sync chip in the header (or **Settings**).
+1. Make a **private** repository for your saved games, for example `wordwell-data`: <https://github.com/new>. Do not add a README. Wordwell creates `data.json` on the first sync.
 2. Create a **fine-grained personal access token**: <https://github.com/settings/personal-access-tokens/new>
-   - **Repository access:** Only select repositories → your Wordwell repo.
+   - **Repository access:** Only select repositories → your private data repository.
    - **Permissions:** Repository permissions → **Contents: Read and write**.
-3. Paste the token and press **Connect & sync**.
+3. Open the app and click the sync chip in the header (or **Settings**).
+4. Keep the repository as `Aarson13/wordwell-data` (or type your own `owner/name`). Paste the token and press **Connect & sync**.
 
-The token is stored only in this browser's `localStorage` and is sent only to `api.github.com`. **Disconnect this device** removes it. To sync another device, paste a token there too — or the same one.
+The token is stored only in this browser's `localStorage` and is sent only to `api.github.com`. **Disconnect this device** removes it. To sync another device, paste a token there too — or the same one. For an online duel, both players must connect to the same private repository, so add the second player as a collaborator on it.
 
-> **Privacy note:** this repository is public so GitHub Pages can serve the app for free, which means `data.json` is public too. It contains only your Wordwell progress (words, guesses, timestamps). The access token is never committed or included in `data.json`.
+> **Privacy note:** this code repository is public so GitHub Pages can serve the app for free. Player data is never written here: it lives only in your private data repository and in each browser's local storage. Wordwell rejects any public repository at connect time. The access token is kept only in the browser and is never committed or included in `data.json`.
 
 ## Run locally
 
@@ -77,8 +78,12 @@ js/game.js        scoring, guess validation, answer picking
 js/sync.js        GitHub Contents API pull / merge / push, retries, conflicts
 js/ui.js          rendering, keyboard, board animations, modals, confetti
 js/app.js         game flow, input, theme, settings, boot
-data.json         the single synced data file
+js/defs.js        word meanings
+js/duel.js        duel rules (pass & play and online)
+js/battle.js      online battle over a public relay
 ```
+
+The synced data file `data.json` is not in this repository. It lives in your private data repository.
 
 All scripts are plain browser scripts sharing a `window.WW` namespace, so the app works from `file://` as well as GitHub Pages.
 

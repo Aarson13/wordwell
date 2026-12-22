@@ -400,7 +400,7 @@
           <h3>GitHub sync</h3>
           <span class="status-pill" id="settingsSyncPill" data-state="off"><i></i><span id="settingsSyncText">Local only</span></span>
         </div>
-        <p class="hint">Every guess is merged into <code>data.json</code> in your repository and pushed. Opening the app pulls first, so every device stays in step.</p>
+        <p class="hint">Every guess is merged into <code>data.json</code> in your <strong>private</strong> repository and pushed. Opening the app pulls first, so every device stays in step. Public repositories are not allowed, so other people cannot read your games.</p>
 
         <div class="sync-connected" id="syncConnected" hidden>
           <div class="connected-card">
@@ -408,7 +408,7 @@
               <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.8c.85 0 1.71.11 2.51.34 1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.35 4.7-4.58 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
             </span>
             <div class="connected-copy">
-              <strong id="connectedRepo">Aarson13/wordwell</strong>
+              <strong id="connectedRepo">Aarson13/wordwell-data</strong>
               <span id="connectedMeta">Synced</span>
             </div>
             <button class="btn btn-ghost btn-sm" id="btnSyncNow" type="button">Sync now</button>
@@ -420,7 +420,7 @@
         <form class="sync-form" id="syncForm" autocomplete="off" novalidate>
           <label class="field">
             <span>Repository</span>
-            <input id="repoInput" name="repo" type="text" inputmode="url" spellcheck="false" autocapitalize="off" placeholder="owner/repo" value="Aarson13/wordwell">
+            <input id="repoInput" name="repo" type="text" inputmode="url" spellcheck="false" autocapitalize="off" placeholder="owner/private-repo" value="Aarson13/wordwell-data">
           </label>
           <label class="field">
             <span>Access token</span>
@@ -428,7 +428,7 @@
           </label>
           <p class="field-error" id="syncError" role="alert" hidden></p>
           <button class="btn btn-primary btn-block" id="btnConnect" type="submit">Connect &amp; sync</button>
-          <p class="hint">Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> limited to this repository with <strong>Contents: Read and write</strong>. It is kept only in this browser and is never committed.</p>
+          <p class="hint">Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> limited to your private data repository with <strong>Contents: Read and write</strong>. It is kept only in this browser and is never committed.</p>
         </form>
       </section>
 

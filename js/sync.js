@@ -208,6 +208,13 @@
       "/repos/" + encodeURIComponent(targetRepo.owner) + "/" + encodeURIComponent(targetRepo.name),
       { auth: targetToken }
     );
+    if (info.private !== true) {
+      throw new SyncError(
+        "This repository is public. Saved games must go in a private repository so other people cannot read them. Make the repository private, or create a private one called " +
+          "wordwell-data and connect to that.",
+        { status: 403, auth: true }
+      );
+    }
     if (info.permissions && info.permissions.push === false) {
       throw new SyncError("This token can read the repository but cannot write. Give it Contents: Read and write.", {
         status: 403,
@@ -384,7 +391,7 @@
     s = s.replace(/^\/+|\/+$/g, "");
     const parts = s.split("/").filter(Boolean);
     if (parts.length < 2 || !/^[A-Za-z0-9_.-]+$/.test(parts[0]) || !/^[A-Za-z0-9_.-]+$/.test(parts[1])) {
-      throw new SyncError("Enter the repository as owner/name, for example Aarson13/wordwell.", {});
+      throw new SyncError("Enter the repository as owner/name, for example Aarson13/wordwell-data.", {});
     }
     return { owner: parts[0], name: parts[1] };
   }

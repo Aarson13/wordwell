@@ -1354,7 +1354,7 @@
     const repoStr = els.repoInput.value.trim();
     const token = els.tokenInput.value.trim();
     if (!repoStr) {
-      UI.showConnectError("Enter the repository as owner/name, for example Aarson13/wordwell.");
+      UI.showConnectError("Enter the repository as owner/name, for example Aarson13/wordwell-data.");
       els.repoInput.focus();
       return;
     }
