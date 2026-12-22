@@ -2,7 +2,7 @@
 
 **Endless Wordle for 3, 4 and 5 letter words.** Guess as many words as you like — there is no daily limit — and keep every game, streak and guess in one tiny JSON file inside this repository.
 
-Live app: **https://aarson13.github.io/wordwell/**
+Live app: **https://wordwell-t5o817-preview.freebuff.site/**
 
 ## What it does
 
@@ -94,7 +94,3 @@ Every answer is included in its accepted-guess list.
 ## Credits
 
 Created by **Aaradhya**.
-
-## License
-
-MIT — see [LICENSE](./LICENSE).

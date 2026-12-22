@@ -9,6 +9,7 @@ desktop.ini
 
 # Local tooling
 node_modules/
+dist/
 __pycache__/
 *.pyc
 
