@@ -1,12 +1,16 @@
 # Wordwell
 
-**Endless Wordle for 3, 4 and 5 letter words.** Guess as many words as you like — there is no daily limit — and keep every game, streak and guess in one tiny JSON file inside this repository.
+**Endless Wordle for 3, 4 and 5 letter words — solo, duel or online battle.**
+
+Wordwell is a small browser word game with no build step and no dependencies. Guess as many words as you like — there is no daily limit — and keep every game, streak and guess in one tiny JSON file inside this repository. Play alone, pass the device to a friend for a duel, or start an online battle for up to 10 players with a 5-character room code.
 
 Live app: **https://wordwell-t5o817-preview.freebuff.site/**
 
 ## What it does
 
 - **Endless play in three modes.** Switch between 3, 4 and 5 letter words at any time; switching mid-game asks before starting a fresh round.
+- **Solo, Duel and Battle.** Play alone, take turns with a friend on one device, run an online duel over GitHub sync, or host an online battle for up to 10 players. The fastest solvers score the most points.
+- **Word meanings.** Each finished word shows its meaning after the round.
 - **Classic wordle rules.** Six tries per word, green / amber / grey feedback, an on-screen keyboard and full physical-keyboard support (letters, Enter, Backspace).
 - **Stats that follow you.** Games played, win rate, current and best streak, average guesses and guess distribution — overall and per word length.
 - **History.** Every finished word with its guesses, result and timestamp.
