@@ -70,15 +70,17 @@ python -m http.server 8123
 
 ```
 index.html        markup, inline theme bootstrap, script tags
+.nojekyll         tells GitHub Pages to serve files as they are
+favicon.svg       site icon
 css/styles.css    theme variables, layout, animations, responsive rules
-js/config.js      default repository + API base + version
+js/config.js      default private data repository + API base + version
 js/words.js       curated answers and accepted-guess lists (3, 4, 5 letters)
 js/store.js       state shape, sanitising, merge, stats, localStorage
 js/game.js        scoring, guess validation, answer picking
 js/sync.js        GitHub Contents API pull / merge / push, retries, conflicts
 js/ui.js          rendering, keyboard, board animations, modals, confetti
 js/app.js         game flow, input, theme, settings, boot
-js/defs.js        word meanings
+js/defs.js        word meanings (one entry for every answer word)
 js/duel.js        duel rules (pass & play and online)
 js/battle.js      online battle over a public relay
 ```
