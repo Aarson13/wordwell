@@ -931,6 +931,7 @@
       }
       if (bumped) publishRoom(true);
       else publishRoom(false);
+      if (view === "lobby") renderLobby();
       sendSelf(p);
       return;
     }
@@ -974,7 +975,7 @@
         return x.id !== p.id;
       });
       publishRoom(true);
-      if (view === "lobby") renderLobbyList();
+      if (view === "lobby") renderLobby();
       return;
     }
     if (room.phase === "playing" && p.status === "playing") {
@@ -1000,7 +1001,7 @@
       });
       if (room.players.length !== before) {
         publishRoom(true);
-        if (view === "lobby") renderLobbyList();
+        if (view === "lobby") renderLobby();
         return;
       }
     }
