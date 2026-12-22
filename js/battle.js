@@ -811,6 +811,7 @@
     const idx = p.guesses.length - 1;
     if (p.id !== myId) sendMarks(p, idx, w, marks);
     publishRoom(true);
+    if (view === "play") refreshPlayBar();
     if (status !== "playing") checkAllFinished();
     return { ok: true, marks: marks, status: status, n: idx, solvedIn: p.solvedIn };
   }
