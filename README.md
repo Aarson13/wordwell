@@ -71,10 +71,11 @@ python -m http.server 8123
 ```
 index.html        markup, inline theme bootstrap, script tags
 .nojekyll         tells GitHub Pages to serve files as they are
+WORDNET-LICENSE.txt  licence notice for WordNet word meanings
 favicon.svg       site icon
 css/styles.css    theme variables, layout, animations, responsive rules
 js/config.js      default private data repository + API base + version
-js/words.js       curated answers and accepted-guess lists (3, 4, 5 letters)
+js/words.js       answer and accepted-guess lists (3, 4, 5 letters)
 js/store.js       state shape, sanitising, merge, stats, localStorage
 js/game.js        scoring, guess validation, answer picking
 js/sync.js        GitHub Contents API pull / merge / push, retries, conflicts
@@ -91,16 +92,18 @@ All scripts are plain browser scripts sharing a `window.WW` namespace, so the ap
 
 ## Word data
 
-Answers are curated common words with names, surnames, countries, profanity and unwanted plurals filtered out, then topped up by hand for the 3-letter list. Accepted guesses use a broad dictionary so reasonable words are not rejected. Built offline from open word-frequency and English word-list data (`wordfreq`, `words_alpha`, `wordle5`).
+Answers mix common words and harder dictionary words. The original set was curated from common words with names, surnames, countries, profanity and unwanted plurals filtered out, then topped up by hand for the 3-letter list. More answers were added from every accepted word that has a free dictionary entry in WordNet 3.0, so rounds can be easy or hard. Rude and sensitive words are still filtered out. Accepted guesses use a broad dictionary so reasonable words are not rejected. Built offline from open word-frequency and English word-list data (`wordfreq`, `words_alpha`, `wordle5`) and WordNet 3.0.
+
+Word meanings come from Wiktionary (via dictionaryapi.dev) for the original words and from WordNet 3.0 for the added words. WordNet is free to use under its licence; see [`WORDNET-LICENSE.txt`](WORDNET-LICENSE.txt).
 
 | Length | Answers | Accepted guesses |
 | ------ | ------: | ---------------: |
-| 3 letters | 399 | 8,154 |
-| 4 letters | 504 | 14,549 |
-| 5 letters | 609 | 28,770 |
-| **Total** | **1,512** | **51,473** |
+| 3 letters | 661 | 8,154 |
+| 4 letters | 2,239 | 14,549 |
+| 5 letters | 3,918 | 28,770 |
+| **Total** | **6,818** | **51,473** |
 
-Every answer is included in its accepted-guess list.
+Every answer is included in its accepted-guess list and has a meaning.
 
 ## Credits
 
